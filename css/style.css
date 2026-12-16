@@ -416,3 +416,13 @@ button, input, select { font: inherit; }
   .sesi-hari { grid-template-columns: 1fr; }
   .hero-judul { font-size: 22px; }
 }
+
+/* Kalender ketersediaan di beranda */
+.hari.kb-kosong { background: #fff; }
+.hari.kb-sebagian { background: #FFD95C; border-color: var(--ink); }
+.hari.kb-penuh { background: #FFC2B3; color: var(--ink); border-color: var(--ink); text-decoration: line-through; cursor: not-allowed; }
+.hari.kb-hariini { outline: 2px dashed var(--ink); outline-offset: 1px; }
+.kb-legenda { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; font-size: 14px; }
+.kb-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.kb-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--ink); display: inline-block; }
+.kb-dot.kb-kosong { background: #fff; } .kb-dot.kb-sebagian { background: #FFD95C; } .kb-dot.kb-penuh { background: #FFC2B3; }
