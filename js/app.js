@@ -422,7 +422,7 @@
       ui.sesiBox.replaceChildren(el('p', { class: 'muted kecil' }, 'Tidak ada sesi yang kosong pada tanggal ini.'));
       return;
     }
-    ui.sesiBox.replaceChildren(pesan.sesi.map(function (s) {
+    ui.sesiBox.replaceChildren(...pesan.sesi.map(function (s) {
       var input = el('input', { type: 'radio', name: 'sesi', value: s.id, onchange: function () {
         pesan.tarifId = s.id;
         perbaruiHarga(s);
@@ -581,7 +581,7 @@
       });
     view.replaceChildren(
       el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif resmi Gedung Perpustakaan. Pembayaran di tempat setelah disetujui.')),
-      kartu.length ? kartu : el('p', { class: 'muted' }, 'Tidak ada tarif yang cocok dengan pencarian.'));
+      ...(kartu.length ? kartu : [el('p', { class: 'muted' }, 'Tidak ada tarif yang cocok dengan pencarian.')]));
   }
 
   // ---------- Admin (belum aktif, Tahap 6) ----------
