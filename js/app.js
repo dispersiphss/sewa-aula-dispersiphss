@@ -581,7 +581,7 @@
       });
     view.replaceChildren(
       el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif resmi Gedung Perpustakaan. Pembayaran di tempat setelah disetujui.')),
-      ...(kartu.length ? kartu : [el('p', { class: 'muted' }, 'Tidak ada tarif yang cocok dengan pencarian.')]));
+      ...(kartu.length ? kartu : [el('p', { class: 'muted' }, 'Tarif belum tersedia.')]));
   }
 
   // ---------- Admin (belum aktif, Tahap 6) ----------
@@ -593,11 +593,6 @@
 
   // ---------- Inisialisasi ----------
   document.querySelectorAll('[data-ico]').forEach(function (n) { n.innerHTML = svg(n.getAttribute('data-ico')); });
-  document.getElementById('cari').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var v = document.getElementById('cari-input').value.trim();
-    location.hash = '#/tarif' + (v ? '?q=' + encodeURIComponent(v) : '');
-  });
   window.addEventListener('hashchange', render);
   render();
 })();
