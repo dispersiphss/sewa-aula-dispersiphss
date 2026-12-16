@@ -898,7 +898,7 @@
             }))));
       });
     view.replaceChildren(
-      el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.')),
+      el('div', { class: 'page-head' }, el('div', {}, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.'))),
       ...(kartu.length ? kartu : [el('p', { class: 'muted' }, q ? 'Tidak ada tarif yang cocok dengan pencarian.' : 'Tarif belum tersedia.')]));
   }
 
