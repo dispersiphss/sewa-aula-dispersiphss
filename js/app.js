@@ -39,6 +39,80 @@
   var pesan = { bulan: bulanIni(), tanggal: '', fasilitas: 'Aula', kegiatan: '', tarifId: '', sesi: [] };
   var reqSesi = 0;
 
+  // ---------- Mesin data kalender (cache + prefetch + tanpa panggilan ganda) ----------
+  var kalWaktu = {};       // kunci -> waktu simpan
+  var kalJalan = {};       // kunci -> promise yang sedang berjalan
+  var KAL_BASI = 60000;    // lewat 60 dtk: tampil dulu, segarkan di latar
+  var KAL_STORE = 'kal_v1';
+
+  try {
+    var tersimpan = JSON.parse(sessionStorage.getItem(KAL_STORE) || '{}');
+    Object.keys(tersimpan).forEach(function (k) { kalCache[k] = tersimpan[k].h; kalWaktu[k] = tersimpan[k].t; });
+  } catch (e) { /* abaikan */ }
+
+  function simpanKal(kunci, hari) {
+    kalCache[kunci] = hari;
+    kalWaktu[kunci] = Date.now();
+    try {
+      var o = {};
+      Object.keys(kalCache).forEach(function (k) { o[k] = { h: kalCache[k], t: kalWaktu[k] || 0 }; });
+      sessionStorage.setItem(KAL_STORE, JSON.stringify(o));
+    } catch (e) { /* penyimpanan penuh/ditolak: abaikan */ }
+  }
+
+  function kosongkanKal() {
+    kalCache = {}; kalWaktu = {};
+    try { sessionStorage.removeItem(KAL_STORE); } catch (e) { /* abaikan */ }
+  }
+
+  function tambahBulan(key, n) {
+    var d = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1 + n, 1);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1);
+  }
+
+  // Muat 4 bulan sekaligus (1 panggilan); panggilan yang sama tidak diulang
+  function muatKal(fas, key) {
+    var j = fas + '|' + key;
+    if (kalJalan[j]) return kalJalan[j];
+    kalJalan[j] = (async function () {
+      var r = await get('kalenderRentang', { bulan: key, fasilitas: fas, jumlah: 4 });
+      if (r.ok && r.data && r.data.bulan) {
+        Object.keys(r.data.bulan).forEach(function (k) { simpanKal(fas + '|' + k, r.data.bulan[k]); });
+        return { ok: true };
+      }
+      if (r.error && r.error.code === 'AKSI') {          // backend lama: satu bulan saja
+        var o = await get('kalender', { bulan: key, fasilitas: fas });
+        if (o.ok) { simpanKal(fas + '|' + key, o.data.hari); return { ok: true }; }
+        return o;
+      }
+      return r;
+    })();
+    kalJalan[j].then(function () { delete kalJalan[j]; }, function () { delete kalJalan[j]; });
+    return kalJalan[j];
+  }
+
+  // Ada di cache -> langsung dipakai (bila basi, disegarkan di latar lalu onUbah dipanggil)
+  async function dapatKal(fas, key, onUbah) {
+    var k = fas + '|' + key;
+    if (kalCache[k]) {
+      if (Date.now() - (kalWaktu[k] || 0) > KAL_BASI && !kalJalan[k]) {
+        muatKal(fas, key).then(function (r) { if (r && r.ok && onUbah) onUbah(); });
+      }
+      return { ok: true, hari: kalCache[k] };
+    }
+    var r = await muatKal(fas, key);
+    if (r && r.ok && kalCache[k]) return { ok: true, hari: kalCache[k] };
+    return { ok: false, error: (r && r.error) || { message: 'Gagal memuat kalender.' } };
+  }
+
+  // Siapkan bulan berikutnya selagi pengguna melihat bulan ini
+  function siapkanKal(fas, key) {
+    [1, 2].forEach(function (n) {
+      var nk = tambahBulan(key, n);
+      if (!kalCache[fas + '|' + nk]) { muatKal(fas, nk); }
+    });
+  }
+
   // ---------- Utilitas ----------
   function svg(nama) {
     return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" ' +
@@ -169,7 +243,8 @@
       landing = r.data.landing;
       hariIniData = r.data.hariIni;
       hariIniWaktu = Date.now();
-      if (r.data.kalender && r.data.bulan) kalCache['Aula|' + r.data.bulan] = r.data.kalender.hari;
+      if (r.data.kalender && r.data.bulan) simpanKal('Aula|' + r.data.bulan, r.data.kalender.hari);
+      if (r.data.kalenderBulan) Object.keys(r.data.kalenderBulan).forEach(function (k) { simpanKal('Aula|' + k, r.data.kalenderBulan[k]); });
       return true;
     }
     if (r.error && r.error.code === 'AKSI') {   // backend lama belum mengenal 'boot'
@@ -272,7 +347,6 @@
   }
 
   function renderBeranda() {
-    var halaman = kelompokKegiatan('Halaman');
 
     var nomor = landing.kontak_wa ? '62' + landing.kontak_wa.slice(1) : '';
     var kontak = el('aside', { class: 'dark' },
@@ -304,15 +378,11 @@
         el('h2', { class: 'bagian-judul' }, 'Kalender Ketersediaan Aula'),
         el('p', { class: 'muted kecil' }, 'Lihat tanggal yang sudah dipesan sebelum memesan. Pilih tanggal yang masih tersedia untuk lanjut memesan.'),
         el('div', { id: 'kal-beranda', class: 'kalender' }, el('p', { class: 'muted' }, 'Memuat kalender…')),
-        el('div', { class: 'kb-legenda' },
-          el('span', {}, el('i', { class: 'kb-dot kb-kosong' }), 'Kosong'),
-          el('span', {}, el('i', { class: 'kb-dot kb-sebagian' }), 'Sebagian terpesan'),
-          el('span', {}, el('i', { class: 'kb-dot kb-penuh' }), 'Penuh')),
+        el('div', { class: 'legenda' },
+          el('span', {}, el('i', { style: 'background:#fff' }), 'Kosong'),
+          el('span', {}, el('i', { style: 'background:var(--kal-sebagian)' }), 'Sebagian terpesan'),
+          el('span', {}, el('i', { style: 'background:var(--kal-penuh)' }), 'Penuh')),
         el('a', { class: 'btn', href: '#/tarif' }, 'Lihat Tarif Sewa')),
-
-      halaman.length ? el('h2', { class: 'bagian-judul' }, 'Halaman') : null,
-      halaman.length ? el('div', { class: 'cards cards-2' },
-        halaman.map(function (g) { return kartuFasilitasLain(g, 'Halaman Gedung', 'Disewa terpisah dari aula', 'status-halaman', 'card-blue', 'Halaman'); })) : null,
 
       el('div', { class: 'row2' }, tata, kontak));
 
@@ -328,19 +398,15 @@
     if (!wadah) return;
     var b = kalBeranda;
     var bulanKey = b.getFullYear() + '-' + pad(b.getMonth() + 1);
-    var kunci = 'Aula|' + bulanKey;
-    if (!kalCache[kunci]) {
-      wadah.replaceChildren(el('p', { class: 'muted' }, 'Memuat kalender…'));
-      var r = await get('kalender', { bulan: bulanKey, fasilitas: 'Aula' });
-      if (!document.getElementById('kal-beranda')) return;
-      if (!r.ok) {
-        wadah.replaceChildren(el('p', { class: 'err' }, r.error.message),
-          el('button', { class: 'btn', type: 'button', onclick: function () { renderKalBeranda(); } }, 'Coba lagi'));
-        return;
-      }
-      kalCache[kunci] = r.data.hari;
+    if (!kalCache['Aula|' + bulanKey]) wadah.replaceChildren(el('p', { class: 'muted' }, 'Memuat kalender…'));
+    var res = await dapatKal('Aula', bulanKey, function () { if (kalBeranda === b) renderKalBeranda(); });
+    if (!document.getElementById('kal-beranda') || kalBeranda !== b) return;
+    if (!res.ok) {
+      wadah.replaceChildren(el('p', { class: 'err' }, res.error.message),
+        el('button', { class: 'btn', type: 'button', onclick: function () { renderKalBeranda(); } }, 'Coba lagi'));
+      return;
     }
-    var hari = kalCache[kunci];
+    var hari = res.hari;
     var hariIniIso = isoLokal(new Date());
     var mulai = (new Date(b.getFullYear(), b.getMonth(), 1).getDay() + 6) % 7;
     var jumlah = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
@@ -355,7 +421,7 @@
         var status = hari[iso] || 'kosong';
         var lewat = iso < hariIniIso;
         var label = { kosong: 'kosong', sebagian: 'sebagian terpesan', penuh: 'penuh' }[status];
-        var cls = 'hari kb-' + status + (lewat ? ' kosong-lewat' : '') + (iso === hariIniIso ? ' kb-hariini' : '');
+        var cls = 'hari st-' + status + (lewat ? ' kosong-lewat' : '') + (iso === hariIniIso ? ' kb-hariini' : '');
         grid.appendChild(el('button', {
           type: 'button', class: cls, disabled: lewat || status === 'penuh',
           title: day + ' ' + namaBulan + ': ' + label,
@@ -365,12 +431,13 @@
       })(d);
     }
     var head = el('div', { class: 'kalender-head' },
-      el('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Bulan sebelumnya', onclick: function () {
+      el('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Bulan sebelumnya', disabled: bulanKey <= isoLokal(new Date()).slice(0, 7), onclick: function () {
         kalBeranda = new Date(b.getFullYear(), b.getMonth() - 1, 1); renderKalBeranda(); } }, ikonEl('chevL')),
       el('strong', {}, namaBulan),
       el('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Bulan berikutnya', onclick: function () {
         kalBeranda = new Date(b.getFullYear(), b.getMonth() + 1, 1); renderKalBeranda(); } }, ikonEl('chevR')));
     wadah.replaceChildren(head, grid);
+    siapkanKal('Aula', bulanKey);
   }
 
   // Isi jam hari ini dan status halaman setelah halaman tampil
@@ -483,7 +550,7 @@
       kalWrap,
       el('div', { class: 'legenda' },
         el('span', {}, el('i', { style: 'background:#fff' }), 'Kosong'),
-        el('span', {}, el('i', { style: 'background:var(--kal-sebagian)' }), 'Sebagian terisi'),
+        el('span', {}, el('i', { style: 'background:var(--kal-sebagian)' }), 'Sebagian terpesan'),
         el('span', {}, el('i', { style: 'background:var(--kal-penuh)' }), 'Penuh')),
       el('p', { class: 'err', id: 'err-tanggal' }));
 
@@ -529,13 +596,11 @@
     var b = pesan.bulan;
     var bulanKey = b.getFullYear() + '-' + pad(b.getMonth() + 1);
     var kunci = pesan.fasilitas + '|' + bulanKey;
-    ui.kalWrap.replaceChildren(el('p', { class: 'muted' }, 'Memuat kalender…'));
-    if (!kalCache[kunci]) {
-      var r = await get('kalender', { bulan: bulanKey, fasilitas: pesan.fasilitas });
-      if (!r.ok) { ui.kalWrap.replaceChildren(el('p', { class: 'err' }, r.error.message)); return; }
-      kalCache[kunci] = r.data.hari;
-    }
-    var hari = kalCache[kunci];
+    if (!kalCache[kunci]) ui.kalWrap.replaceChildren(el('p', { class: 'muted' }, 'Memuat kalender…'));
+    var res = await dapatKal(pesan.fasilitas, bulanKey, function () { if (pesan._ui === ui && pesan.bulan === b) renderKal(); });
+    if (pesan._ui !== ui || pesan.bulan !== b) return;      // pengguna sudah pindah bulan
+    if (!res.ok) { ui.kalWrap.replaceChildren(el('p', { class: 'err' }, res.error.message)); return; }
+    var hari = res.hari;
     var hariIniIso = isoLokal(new Date());
     var mulai = (new Date(b.getFullYear(), b.getMonth(), 1).getDay() + 6) % 7;
     var jumlah = new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate();
@@ -566,12 +631,13 @@
     }
 
     var head = el('div', { class: 'kalender-head' },
-      el('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Bulan sebelumnya', onclick: function () {
+      el('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Bulan sebelumnya', disabled: bulanKey <= isoLokal(new Date()).slice(0, 7), onclick: function () {
         pesan.bulan = new Date(b.getFullYear(), b.getMonth() - 1, 1); renderKal(); } }, ikonEl('chevL')),
       el('strong', {}, b.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })),
       el('button', { class: 'ikon-btn', type: 'button', 'aria-label': 'Bulan berikutnya', onclick: function () {
         pesan.bulan = new Date(b.getFullYear(), b.getMonth() + 1, 1); renderKal(); } }, ikonEl('chevR')));
     ui.kalWrap.replaceChildren(head, grid);
+    siapkanKal(pesan.fasilitas, bulanKey);
   }
 
   function ikonEl(n) {
@@ -675,7 +741,7 @@
       f.turnstile_token = tsToken;
       var r = await post('pesan', f);
       if (r.ok) {
-        kalCache = {};      // kalender berubah, muat ulang saat dibuka lagi
+        kosongkanKal();     // kalender berubah, muat ulang saat dibuka lagi
         hariIniData = null;
         tampilKode(r.data);
         ui.form.hidden = true;

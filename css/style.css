@@ -15,7 +15,7 @@
   --card-lilac: #D9BBFD;   --prog-lilac: #B891F0;
   --card-blue: #BFE6FB;    --prog-blue: #7CCBE0;
   --st-menunggu: #FFD95C;  --st-disetujui: #B7E8C4;  --st-ditolak: #FFC2B3;
-  --kal-sebagian: #B7E8C4; --kal-penuh: #2E9E5B;
+  --kal-sebagian: #6FD39A; --kal-penuh: #FF5A33;   /* sebagian = hijau, penuh = merah (sama dengan tombol Pesan). Dipakai semua kalender, termasuk dashboard admin */
   --err: #C74628;
   --ok: #2E9E5B;
   --line: 1px solid var(--ink);
@@ -263,7 +263,8 @@ button, input, select { font: inherit; }
   font-weight: 600; display: grid; place-items: center;
 }
 .hari.st-sebagian { background: var(--kal-sebagian); border-color: var(--ink); }
-.hari.st-penuh { background: var(--kal-penuh); color: #fff; border-color: var(--kal-penuh); cursor: not-allowed; }
+.hari.st-penuh { background: var(--kal-penuh); color: var(--ink); border-color: var(--ink); cursor: not-allowed; }
+.hari.st-penuh:disabled { opacity: 1; }
 .hari:disabled { cursor: not-allowed; opacity: .45; }
 .hari.pilih { outline: 3px solid var(--primary); outline-offset: 1px; }
 .hari.kosong-lewat { opacity: .35; }
@@ -418,11 +419,5 @@ button, input, select { font: inherit; }
 }
 
 /* Kalender ketersediaan di beranda */
-.hari.kb-kosong { background: #fff; }
-.hari.kb-sebagian { background: #FFD95C; border-color: var(--ink); }
-.hari.kb-penuh { background: #FFC2B3; color: var(--ink); border-color: var(--ink); text-decoration: line-through; cursor: not-allowed; }
 .hari.kb-hariini { outline: 2px dashed var(--ink); outline-offset: 1px; }
-.kb-legenda { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; font-size: 14px; }
-.kb-legenda span { display: inline-flex; align-items: center; gap: 6px; }
-.kb-dot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--ink); display: inline-block; }
-.kb-dot.kb-kosong { background: #fff; } .kb-dot.kb-sebagian { background: #FFD95C; } .kb-dot.kb-penuh { background: #FFC2B3; }
+.ikon-btn:disabled { opacity: .35; cursor: not-allowed; }
