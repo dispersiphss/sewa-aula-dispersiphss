@@ -284,10 +284,31 @@ button, input, select { font: inherit; }
 .sesi-opsi .harga { font-weight: 700; white-space: nowrap; }
 
 .dropzone {
+  position: relative; display: block; cursor: pointer;
   border: 2px dashed var(--ink); border-radius: var(--r-md);
-  padding: 16px; background: #fff; text-align: center;
+  padding: 20px 16px; background: #fff; text-align: center;
+  transition: background .15s ease, border-color .15s ease;
 }
-.dropzone input { width: 100%; }
+.dropzone:hover, .dropzone.seret { background: #FFF6D6; }
+.dropzone:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.dropzone.terisi { border-style: solid; background: #F2FBF5; cursor: default; padding: 14px 16px; }
+.dropzone .dz-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.dz-isi { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dz-isi strong { font-size: 16px; }
+.dz-ikon {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--accent);
+  border: var(--line); display: grid; place-items: center; margin-bottom: 6px; flex: none;
+}
+.dz-ikon svg { width: 22px; height: 22px; }
+.dz-info { display: flex; align-items: center; gap: 12px; text-align: left; }
+.dz-info .dz-ikon { margin: 0; background: var(--card-blue); }
+.dz-teks { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.dz-nama { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.dz-ganti {
+  border: var(--line); background: #fff; border-radius: 999px; padding: 6px 14px;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.dz-ganti:hover { background: var(--st-ditolak); }
 
 .ringkas {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -432,3 +453,4 @@ button, input, select { font: inherit; }
 .btn-tarif { margin-top: 22px; }
 
 .teks-merah { color: #D32F2F; font-weight: 600; }
+.dz-isi[hidden], .dz-info[hidden] { display: none; }

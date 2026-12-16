@@ -31,7 +31,9 @@
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
     bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/>',
     chevL: '<path d="m15 18-6-6 6-6"/>',
-    chevR: '<path d="m9 18 6-6-6-6"/>'
+    chevR: '<path d="m9 18 6-6-6-6"/>',
+    upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+    file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'
   };
 
   var landing = null;
@@ -523,7 +525,39 @@
     var nama = el('input', { id: 'nama', type: 'text', maxlength: '80', placeholder: 'Masukkan nama Anda', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false' });
     var instansi = el('input', { id: 'instansi', type: 'text', maxlength: '120', placeholder: 'Masukkan nama instansi Anda', autocomplete: 'off', spellcheck: 'false' });
     var wa = el('input', { id: 'wa', type: 'tel', inputmode: 'numeric', maxlength: '13', placeholder: 'Masukkan nomor WA Anda', autocomplete: 'off' });
-    var berkas = el('input', { id: 'surat', type: 'file', accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png' });
+    var berkas = el('input', { id: 'surat', class: 'dz-input', type: 'file', accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png' });
+    var dzIsi = el('div', { class: 'dz-isi' },
+      el('span', { class: 'dz-ikon' }, ikonEl('upload')),
+      el('strong', {}, 'Pilih berkas atau seret ke sini'),
+      el('span', { class: 'kecil muted' }, 'PDF, JPG, atau PNG · maks. 2 MB'));
+    var dzNama = el('strong', { class: 'dz-nama' });
+    var dzUkuran = el('span', { class: 'kecil muted' });
+    var dzGanti = el('button', { class: 'dz-ganti', type: 'button', onclick: function (ev) {
+      ev.preventDefault(); ev.stopPropagation(); berkas.value = ''; perbaruiZona(); berkas.dispatchEvent(new Event('change'));
+    } }, 'Hapus');
+    var dzInfo = el('div', { class: 'dz-info' },
+      el('span', { class: 'dz-ikon' }, ikonEl('file')),
+      el('span', { class: 'dz-teks' }, dzNama, dzUkuran), dzGanti);
+    dzInfo.hidden = true;
+    var zona = el('label', { class: 'dropzone', for: 'surat' }, berkas, dzIsi, dzInfo);
+    function ukuranBerkas(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+    function perbaruiZona() {
+      var f = berkas.files && berkas.files[0];
+      dzIsi.hidden = !!f; dzInfo.hidden = !f;
+      zona.classList.toggle('terisi', !!f);
+      if (f) { dzNama.textContent = f.name; dzUkuran.textContent = ukuranBerkas(f.size); }
+    }
+    ['dragenter', 'dragover'].forEach(function (n) {
+      zona.addEventListener(n, function (ev) { ev.preventDefault(); zona.classList.add('seret'); });
+    });
+    ['dragleave', 'drop'].forEach(function (n) {
+      zona.addEventListener(n, function (ev) { ev.preventDefault(); zona.classList.remove('seret'); });
+    });
+    zona.addEventListener('drop', function (ev) {
+      var fl = ev.dataTransfer && ev.dataTransfer.files;
+      if (!fl || !fl.length) return;
+      try { berkas.files = fl; berkas.dispatchEvent(new Event('change')); } catch (e) { /* peramban lama: pakai tombol pilih */ }
+    });
     var ringkas = el('strong', { id: 'harga' }, '—');
     var captchaBox = el('div', { class: 'cf-box' });
     var tombol = el('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Kirim Pesanan');
@@ -539,7 +573,7 @@
         el('div', { class: 'field penuh' }, el('label', { for: 'wa' }, 'No HP / WA'), wa, el('p', { class: 'err', id: 'err-no_wa' }))),
       el('div', { class: 'field' },
         el('label', { for: 'surat' }, 'Surat Permohonan (PDF, JPG, atau PNG, maks. 2 MB)'),
-        el('div', { class: 'dropzone' }, berkas),
+        zona,
         el('p', { class: 'err', id: 'err-surat' })),
       el('div', { class: 'field' }, el('span', { class: 'lbl' }, 'Verifikasi keamanan'), captchaBox, el('p', { class: 'err', id: 'err-captcha' })),
       el('div', { class: 'ringkas' }, el('span', {}, 'Total harga'), ringkas),
@@ -577,6 +611,7 @@
     pesan._ui = { kegWrap: kegWrap, sesiBox: sesiBox, ringkas: ringkas, tombol: tombol, hasil: hasil, form: form,
                   nama: nama, instansi: instansi, wa: wa, berkas: berkas, kalWrap: kalWrap, selFas: selFas };
     berkas.addEventListener('change', function () {
+      perbaruiZona();
       pesan._surat = null;
       var f = berkas.files && berkas.files[0];
       if (!f || JENIS_SURAT.indexOf(f.type) < 0) return;
