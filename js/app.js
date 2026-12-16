@@ -382,7 +382,7 @@
           el('span', {}, el('i', { style: 'background:#fff' }), 'Kosong'),
           el('span', {}, el('i', { style: 'background:var(--kal-sebagian)' }), 'Sebagian terpesan'),
           el('span', {}, el('i', { style: 'background:var(--kal-penuh)' }), 'Penuh')),
-        el('a', { class: 'btn', href: '#/tarif' }, 'Lihat Tarif Sewa')),
+        el('a', { class: 'btn btn-primary btn-tarif', href: '#/tarif' }, 'Lihat Tarif Sewa')),
 
       el('div', { class: 'row2' }, tata, kontak));
 

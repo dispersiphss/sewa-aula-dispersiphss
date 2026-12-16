@@ -427,3 +427,5 @@ button, input, select { font: inherit; }
 #view > section.panel-white { margin-bottom: 28px; }
 #view > section.panel-white .bagian-judul { margin-top: 0; }
 .dark h2 + .kecil { margin: 8px 0 14px; }
+
+.btn-tarif { margin-top: 22px; }
