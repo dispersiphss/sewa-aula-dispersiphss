@@ -662,7 +662,7 @@
       return;
     }
     if (butuhKeg && !pesan.kegiatan) {
-      ui.sesiBox.replaceChildren(el('p', { class: 'muted kecil' }, 'Pilih jenis kegiatan untuk melihat sesi yang kosong.'));
+      ui.sesiBox.replaceChildren(el('p', { class: 'kecil teks-merah' }, 'Pilih jenis kegiatan untuk melihat sesi yang kosong.'));
       return;
     }
     ui.sesiBox.replaceChildren(el('p', { class: 'muted kecil' }, 'Memuat sesi…'));
