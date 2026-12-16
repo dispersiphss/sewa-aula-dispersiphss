@@ -797,7 +797,7 @@
     var ui = pesan._ui;
     var tombolSalin = el('button', { class: 'btn', type: 'button', onclick: function () { salin(d.kode, tombolSalin); } }, 'Salin Kode');
     ui.hasil.replaceChildren(el('section', { class: 'panel-white', style: 'margin-top:20px' },
-      el('span', { class: 'label-kuning' }, 'Pesanan diterima'),
+      el('span', { class: 'label-kuning' }, 'Pesanan terkirim'),
       el('h2', { style: 'margin-top:12px' }, 'Simpan kode pesanan Anda'),
       el('div', { class: 'kode-box', id: 'kode-pesanan' }, d.kode),
       el('p', {}, d.fasilitas + ' · ' + d.tanggal + ' · ' + d.sesi),
