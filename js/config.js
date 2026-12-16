@@ -14,5 +14,5 @@ window.APP_CONFIG = {
   INISIAL: 'D',
 
   // Site key Cloudflare Turnstile (wajib untuk form pesanan)
-  TURNSTILE_SITE_KEY: ''
+  TURNSTILE_SITE_KEY: '0x4AAAAAAGyCr1rr8muaAB2y'
 };
