@@ -198,7 +198,8 @@ button, input, select { font: inherit; }
   border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600;
 }
 
-.row2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+.row2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; margin-top: 28px; }
+.row2 .dark { padding-bottom: 22px; }
 .langkah { padding-left: 0; list-style: none; counter-reset: langkah; margin: 14px 0 0; }
 .langkah li {
   counter-increment: langkah; position: relative;
@@ -421,3 +422,8 @@ button, input, select { font: inherit; }
 /* Kalender ketersediaan di beranda */
 .hari.kb-hariini { outline: 2px dashed var(--ink); outline-offset: 1px; }
 .ikon-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+/* Beranda: jarak antar kartu, judul kalender tanpa margin ganda */
+#view > section.panel-white { margin-bottom: 28px; }
+#view > section.panel-white .bagian-judul { margin-top: 0; }
+.dark h2 + .kecil { margin: 8px 0 14px; }
