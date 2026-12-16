@@ -2,9 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#2E2C29">
-  <title>Sewa Aula Dispersip HSS</title>
+  <title>Sewa Aula · Dinas Perpustakaan dan Kearsipan HSS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +16,7 @@
 
     <!-- Rel ikon kiri (desktop) -->
     <nav class="rail" aria-label="Menu utama">
-      <div class="rail-logo" aria-hidden="true">SA</div>
+      <div class="rail-logo" id="logo" aria-hidden="true">SA</div>
       <a href="#/beranda" data-route="beranda" class="rail-link" title="Beranda"><span data-ico="home"></span><span class="sr">Beranda</span></a>
       <a href="#/pesan" data-route="pesan" class="rail-link" title="Kalender dan Pesan"><span data-ico="calendar"></span><span class="sr">Kalender dan Pesan</span></a>
       <a href="#/tarif" data-route="tarif" class="rail-link" title="Tarif"><span data-ico="tag"></span><span class="sr">Tarif</span></a>
@@ -29,7 +30,7 @@
       <header class="topbar">
         <div class="brand">
           <small>Selamat datang di</small>
-          <strong>Sewa Aula Dispersip HSS</strong>
+          <strong id="brand-nama">Dinas Perpustakaan dan Kearsipan Kabupaten Hulu Sungai Selatan</strong>
         </div>
         <div class="top-right">
           <form class="search" id="cari" role="search">
@@ -54,6 +55,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <script src="js/config.js"></script>
   <script src="js/app.js"></script>
 </body>
