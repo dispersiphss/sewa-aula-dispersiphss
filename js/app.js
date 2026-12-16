@@ -357,10 +357,12 @@
       el('p', { class: 'kecil' }, nomor ? 'Tanyakan jadwal dan tata cara sewa langsung ke petugas.' : 'Nomor petugas belum diatur.'),
       nomor ? el('a', { class: 'btn btn-primary', href: 'https://wa.me/' + nomor, target: '_blank', rel: 'noopener' }, 'Hubungi via WhatsApp') : null);
 
+    var langkah = (landing.tata_cara && landing.tata_cara.length) ? landing.tata_cara : LANGKAH;
+    var catatanTata = landing.tata_cara_catatan || 'Pembayaran hanya di tempat setelah pesanan disetujui. Tidak ada pembayaran online.';
     var tata = el('section', { class: 'panel-white' },
       el('h2', {}, 'Tata Cara Menyewa Aula'),
-      el('ol', { class: 'langkah' }, LANGKAH.map(function (t) { return el('li', {}, t); })),
-      el('div', { class: 'catatan' }, 'Pembayaran hanya di tempat setelah pesanan disetujui. Tidak ada pembayaran online.'));
+      el('ol', { class: 'langkah' }, langkah.map(function (t) { return el('li', {}, t); })),
+      el('div', { class: 'catatan' }, catatanTata));
 
     view.replaceChildren(
       el('div', { class: 'page-head' },
@@ -590,8 +592,7 @@
 
     view.replaceChildren(
       el('div', { class: 'page-head' }, el('h1', {}, 'Kalender & Pesan')),
-      el('div', { class: 'row2' }, kalWrapBaru, form),
-      hasil);
+      el('div', { class: 'row2' }, kalWrapBaru, el('div', {}, form, hasil)));
 
     // Perubahan fasilitas: kegiatan hanya untuk Aula
     selFas.addEventListener('change', function () {
@@ -796,7 +797,7 @@
   function tampilKode(d) {
     var ui = pesan._ui;
     var tombolSalin = el('button', { class: 'btn', type: 'button', onclick: function () { salin(d.kode, tombolSalin); } }, 'Salin Kode');
-    ui.hasil.replaceChildren(el('section', { class: 'panel-white', style: 'margin-top:20px' },
+    ui.hasil.replaceChildren(el('section', { class: 'panel-white hasil-kode' },
       el('span', { class: 'label-kuning' }, 'Pesanan terkirim'),
       el('h2', { style: 'margin-top:12px' }, 'Simpan kode pesanan Anda'),
       el('div', { class: 'kode-box', id: 'kode-pesanan' }, d.kode),

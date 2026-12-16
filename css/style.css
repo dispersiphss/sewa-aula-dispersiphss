@@ -198,7 +198,7 @@ button, input, select { font: inherit; }
   border-radius: 999px; padding: 2px 12px; font-size: 13px; font-weight: 600;
 }
 
-.row2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; margin-top: 28px; }
+.row2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 28px; }
 .row2 .dark { padding-bottom: 22px; }
 .langkah { padding-left: 0; list-style: none; counter-reset: langkah; margin: 14px 0 0; }
 .langkah li {
@@ -370,7 +370,7 @@ button, input, select { font: inherit; }
 }
 
 @media (max-width: 900px) {
-  .row2 { grid-template-columns: 1fr; }
+  .row2 { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 767px) {
@@ -454,3 +454,15 @@ button, input, select { font: inherit; }
 
 .teks-merah { color: #D32F2F; font-weight: 600; }
 .dz-isi[hidden], .dz-info[hidden] { display: none; }
+
+/* Nama berkas panjang tidak boleh melebarkan form */
+.row2 > * { min-width: 0; }
+.field, .grid-form > * { min-width: 0; }
+.dropzone { max-width: 100%; overflow: hidden; }
+.dz-info { min-width: 0; }
+.dz-nama { display: block; max-width: 100%; }
+.dz-ganti { flex: none; }
+
+/* Kartu kode pesanan: mengikuti lebar kolom form (sama dengan kalender) */
+.hasil-kode { margin: 0; }
+.hasil-kode .btn { width: 100%; }
