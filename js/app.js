@@ -151,6 +151,12 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
     return m && NAMA_BULAN[Number(m[2]) - 1] ? Number(m[3]) + ' ' + NAMA_BULAN[Number(m[2]) - 1] + ' ' + m[1] : String(s || '');
   }
+  // Selalu berupa jam: "08.00 – 13.00" atau "08.00 – 24.00"
+  function teksSesi(d) {
+    var jam = escText(d.jam).replace(/:/g, '.');
+    if (jam) return jam;
+    return escText(d.sesi).replace(/\s*-\s*/, ' – ');
+  }
   function escText(s) { return String(s === null || s === undefined ? '' : s); }
 
   var toastTimer = null;
@@ -866,7 +872,7 @@
       el('dl', { class: 'daftar-info' },
         el('dt', {}, 'Tanggal'), el('dd', {}, tglIndo(d.tanggal)),
         el('dt', {}, 'Fasilitas'), el('dd', {}, escText(d.fasilitas)),
-        el('dt', {}, 'Sesi'), el('dd', {}, escText(d.sesi) + ' · ' + escText(d.jam)),
+        el('dt', {}, 'Sesi'), el('dd', {}, teksSesi(d)),
         el('dt', {}, 'Kode'), el('dd', {}, escText(d.kode))),
       d.status === 'Ditolak' && d.alasan_tolak ? el('p', { class: 'catatan' }, 'Alasan: ' + d.alasan_tolak) : null,
       d.status === 'Disetujui' ? el('p', { class: 'catatan' }, 'Disetujui. Pembayaran dilakukan di tempat di kantor Dispersip.') : null));
