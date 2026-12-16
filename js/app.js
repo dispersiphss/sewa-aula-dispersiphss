@@ -145,6 +145,12 @@
   function bulanIni() { var d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); }
   function isoLokal(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+  // "2026-12-19" -> "19 Desember 2026"
+  var NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  function tglIndo(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+    return m && NAMA_BULAN[Number(m[2]) - 1] ? Number(m[3]) + ' ' + NAMA_BULAN[Number(m[2]) - 1] + ' ' + m[1] : String(s || '');
+  }
   function escText(s) { return String(s === null || s === undefined ? '' : s); }
 
   var toastTimer = null;
@@ -801,7 +807,7 @@
       el('span', { class: 'label-kuning' }, 'Pesanan terkirim'),
       el('h2', { style: 'margin-top:12px' }, 'Simpan kode pesanan Anda'),
       el('div', { class: 'kode-box', id: 'kode-pesanan' }, d.kode),
-      el('p', {}, d.fasilitas + ' · ' + d.tanggal + ' · ' + d.sesi),
+      el('p', {}, d.fasilitas + ' · ' + tglIndo(d.tanggal) + ' · ' + d.sesi),
       el('p', { class: 'muted kecil' }, 'Kode ini dibutuhkan untuk cek status, bersama nomor HP yang Anda daftarkan. Status: Menunggu persetujuan petugas.'),
       tombolSalin,
       el('p', {}, el('a', { href: '#/status' }, 'Cek status pesanan'))));
@@ -858,7 +864,7 @@
     wadah.replaceChildren(el('section', { class: 'panel-white' },
       el('span', { class: 'status-pill ' + kelas }, d.status),
       el('dl', { class: 'daftar-info' },
-        el('dt', {}, 'Tanggal'), el('dd', {}, escText(d.tanggal)),
+        el('dt', {}, 'Tanggal'), el('dd', {}, tglIndo(d.tanggal)),
         el('dt', {}, 'Fasilitas'), el('dd', {}, escText(d.fasilitas)),
         el('dt', {}, 'Sesi'), el('dd', {}, escText(d.sesi) + ' · ' + escText(d.jam)),
         el('dt', {}, 'Kode'), el('dd', {}, escText(d.kode))),
