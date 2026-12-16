@@ -520,15 +520,15 @@
     selKeg.value = pesan.kegiatan;
 
     var sesiBox = el('div', { class: 'sesi-list', id: 'sesi' });
-    var nama = el('input', { id: 'nama', type: 'text', maxlength: '80', placeholder: 'Masukkan nama Anda', autocomplete: 'name' });
-    var instansi = el('input', { id: 'instansi', type: 'text', maxlength: '120', placeholder: 'Masukkan nama instansi Anda' });
-    var wa = el('input', { id: 'wa', type: 'tel', inputmode: 'numeric', maxlength: '13', placeholder: 'Masukkan nomor WA Anda', autocomplete: 'tel' });
+    var nama = el('input', { id: 'nama', type: 'text', maxlength: '80', placeholder: 'Masukkan nama Anda', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false' });
+    var instansi = el('input', { id: 'instansi', type: 'text', maxlength: '120', placeholder: 'Masukkan nama instansi Anda', autocomplete: 'off', spellcheck: 'false' });
+    var wa = el('input', { id: 'wa', type: 'tel', inputmode: 'numeric', maxlength: '13', placeholder: 'Masukkan nomor WA Anda', autocomplete: 'off' });
     var berkas = el('input', { id: 'surat', type: 'file', accept: '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png' });
     var ringkas = el('strong', { id: 'harga' }, '—');
     var captchaBox = el('div', { class: 'cf-box' });
     var tombol = el('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Kirim Pesanan');
     var hasil = el('div', { id: 'hasil' });
-    var form = el('form', { class: 'panel-white', novalidate: true },
+    var form = el('form', { class: 'panel-white', novalidate: true, autocomplete: 'off' },
       el('h2', {}, 'Isi Data Pesanan'),
       el('div', { class: 'field' }, el('label', { for: 'fas' }, 'Fasilitas'), selFas),
       kegWrap,
@@ -789,7 +789,7 @@
     var hasil = el('div', { id: 'hasil-status' });
     var tombol = el('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Cek Status');
 
-    var form = el('form', { class: 'panel-white', novalidate: true },
+    var form = el('form', { class: 'panel-white', novalidate: true, autocomplete: 'off' },
       el('h2', {}, 'Cek Status Pesanan'),
       el('p', { class: 'muted kecil' }, 'Masukkan kode pesanan dan nomor HP yang dipakai saat memesan.'),
       el('div', { class: 'field' }, el('label', { for: 'kode' }, 'Kode Pesanan'), kodeIn, el('p', { class: 'err', id: 'err-kode' })),
@@ -872,11 +872,6 @@
     logoBox.textContent = cfg.INISIAL;
   }
   document.querySelectorAll('[data-ico]').forEach(function (n) { n.innerHTML = svg(n.getAttribute('data-ico')); });
-  document.getElementById('cari').addEventListener('submit', function (ev) {
-    ev.preventDefault();
-    var v = document.getElementById('cari-input').value.trim();
-    location.hash = '#/tarif' + (v ? '?q=' + encodeURIComponent(v) : '');
-  });
   window.addEventListener('hashchange', render);
   render();
 })();
