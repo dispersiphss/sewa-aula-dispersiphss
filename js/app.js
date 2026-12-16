@@ -311,10 +311,10 @@
   // ---------- Beranda ----------
   var LABEL_STATUS = { tersedia: 'Tersedia', terisi: 'Terisi', lewat: 'Sudah lewat' };
 
-  // "08.00-13.00" tampil "08.00 – 13.00"; "Per hari" / "Sehari penuh" diberi keterangan jam
+  // "08.00-13.00" tampil "08.00 – 13.00"; "Per hari" / "Sehari penuh" tampil jamnya saja
   function labelSesi(t) {
     if (/\d/.test(t.sesi)) return t.sesi.replace('-', ' – ');
-    return t.sesi + ' (' + t.jam_mulai.replace(':', '.') + ' – ' + t.jam_selesai.replace(':', '.') + ')';
+    return t.jam_mulai.replace(':', '.') + ' – ' + t.jam_selesai.replace(':', '.');
   }
 
   function rentangHarga(baris) {
@@ -379,7 +379,7 @@
     view.replaceChildren(
       el('div', { class: 'page-head' },
         el('div', {},
-          el('h1', {}, 'Sewa Aula'),
+          el('h1', {}, 'Sewa Aula Dispersip HSS'),
           el('p', { class: 'muted' }, 'Satu aula untuk berbagai kegiatan. Pilih jam yang masih kosong, lalu kirim pesanan.')),
         el('a', { class: 'btn btn-primary', href: '#/pesan' }, 'Pesan Sekarang')),
 
@@ -912,7 +912,7 @@
   // ---------- Inisialisasi ----------
   // Identitas instansi dari js/config.js
   var cfg = window.APP_CONFIG || {};
-  if (cfg.NAMA_INSTANSI) document.getElementById('brand-nama').textContent = cfg.NAMA_INSTANSI;
+  
   var logoBox = document.getElementById('logo');
   if (cfg.LOGO_URL) {
     logoBox.replaceChildren(el('img', { class: 'logo-img', src: cfg.LOGO_URL, alt: 'Logo instansi' }));
