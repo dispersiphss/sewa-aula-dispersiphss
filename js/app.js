@@ -658,7 +658,7 @@
 
     var butuhKeg = pesan.fasilitas === 'Aula';
     if (!pesan.tanggal) {
-      ui.sesiBox.replaceChildren(el('p', { class: 'muted kecil' }, 'Pilih tanggal di kalender terlebih dahulu.'));
+      ui.sesiBox.replaceChildren(el('p', { class: 'kecil teks-merah' }, 'Pilih tanggal di kalender terlebih dahulu.'));
       return;
     }
     if (butuhKeg && !pesan.kegiatan) {
