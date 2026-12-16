@@ -89,6 +89,36 @@
     });
   }
 
+  // Gambar dikecilkan (maks. 1600 px, JPEG) agar unggahan ringan; PDF dikirim apa adanya.
+  // Dipanggil begitu berkas dipilih, jadi saat tombol kirim ditekan datanya sudah siap.
+  function siapkanBerkas(file) {
+    return new Promise(function (resolve, reject) {
+      if (file.type === 'application/pdf') {
+        bacaBase64(file).then(function (b) { resolve({ b64: b, mime: file.type, nama: file.name }); }, reject);
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var skala = Math.min(1, 1600 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * skala));
+        c.height = Math.max(1, Math.round(img.height * skala));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);   // latar putih untuk PNG transparan
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (blob) {
+          if (!blob) { reject(new Error('Gambar tidak bisa diproses.')); return; }
+          bacaBase64(blob).then(function (b) { resolve({ b64: b, mime: 'image/jpeg', nama: 'surat.jpg' }); }, reject);
+        }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca.')); };
+      img.src = url;
+    });
+  }
+
   function bacaBase64(file) {
     return new Promise(function (resolve, reject) {
       var r = new FileReader();
@@ -128,12 +158,34 @@
   function get(action, params) { return api('GET', action, null, params); }
   function post(action, data) { return api('POST', action, data); }
 
+  var hariIniData = null;
+  var hariIniWaktu = 0;
+
+  // Satu panggilan untuk seluruh kerangka: tarif, ketersediaan hari ini, dan kalender bulan ini
   async function muatLanding(paksa) {
     if (landing && !paksa) return true;
-    var r = await get('landing');
-    if (r.ok) { landing = r.data; return true; }
+    var r = await get('boot');
+    if (r.ok) {
+      landing = r.data.landing;
+      hariIniData = r.data.hariIni;
+      hariIniWaktu = Date.now();
+      if (r.data.kalender && r.data.bulan) kalCache['Aula|' + r.data.bulan] = r.data.kalender.hari;
+      return true;
+    }
+    if (r.error && r.error.code === 'AKSI') {   // backend lama belum mengenal 'boot'
+      var l = await get('landing');
+      if (l.ok) { landing = l.data; return true; }
+      r = l;
+    }
     landing = null;
     return r.error ? r.error.message : 'Gagal memuat data.';
+  }
+
+  async function ambilHariIni() {
+    if (hariIniData && Date.now() - hariIniWaktu < 60000) return hariIniData;
+    var r = await get('hariIni');
+    if (r.ok) { hariIniData = r.data; hariIniWaktu = Date.now(); return hariIniData; }
+    return null;
   }
 
   // ---------- Router ----------
@@ -169,6 +221,12 @@
 
   // ---------- Beranda ----------
   var LABEL_STATUS = { tersedia: 'Tersedia', terisi: 'Terisi', lewat: 'Sudah lewat' };
+
+  // "08.00-13.00" tampil "08.00 – 13.00"; "Per hari" / "Sehari penuh" diberi keterangan jam
+  function labelSesi(t) {
+    if (/\d/.test(t.sesi)) return t.sesi.replace('-', ' – ');
+    return t.sesi + ' (' + t.jam_mulai.replace(':', '.') + ' – ' + t.jam_selesai.replace(':', '.') + ')';
+  }
 
   function rentangHarga(baris) {
     var h = baris.map(function (t) { return t.harga; }).filter(function (x) { return x > 0; });
@@ -257,15 +315,15 @@
 
   // Isi jam hari ini dan status halaman setelah halaman tampil
   async function isiHariIni() {
-    var r = await get('hariIni');
+    var data = await ambilHariIni();
     var box = document.getElementById('sesi-hari');
     if (box) {
-      if (!r.ok) {
+      if (!data) {
         box.replaceChildren(el('span', { class: 'muted kecil' }, 'Ketersediaan belum bisa dimuat.'));
-      } else if (!r.data.aula_sesi.length) {
+      } else if (!data.aula_sesi.length) {
         box.replaceChildren(el('span', { class: 'muted kecil' }, 'Belum ada jam sewa yang aktif.'));
       } else {
-        box.replaceChildren(...r.data.aula_sesi.map(function (s) {
+        box.replaceChildren(...data.aula_sesi.map(function (s) {
           return el('div', { class: 'slot slot-' + s.status },
             el('strong', {}, s.label),
             el('span', {}, LABEL_STATUS[s.status] || s.status));
@@ -275,8 +333,8 @@
     [['status-halaman', 'Halaman']].forEach(function (x) {
       var n = document.getElementById(x[0]);
       if (!n) return;
-      if (!r.ok) { n.textContent = 'Ketersediaan belum bisa dimuat.'; return; }
-      var g = r.data.grup.filter(function (y) { return y.fasilitas === x[1]; })[0];
+      if (!data) { n.textContent = 'Ketersediaan belum bisa dimuat.'; return; }
+      var g = data.grup.filter(function (y) { return y.fasilitas === x[1]; })[0];
       n.textContent = g && g.tersedia > 0 ? 'Tersedia hari ini' : 'Sudah dipesan hari ini';
     });
   }
@@ -387,6 +445,14 @@
     // Simpan referensi agar kegWrap bisa disembunyikan saat Halaman dipilih
     pesan._ui = { kegWrap: kegWrap, sesiBox: sesiBox, ringkas: ringkas, tombol: tombol, hasil: hasil, form: form,
                   nama: nama, instansi: instansi, wa: wa, berkas: berkas, kalWrap: kalWrap, selFas: selFas };
+    berkas.addEventListener('change', function () {
+      pesan._surat = null;
+      var f = berkas.files && berkas.files[0];
+      if (!f || JENIS_SURAT.indexOf(f.type) < 0) return;
+      if (f.type === 'application/pdf' && f.size > MAKS_SURAT) return;
+      pesan._surat = siapkanBerkas(f);
+      pesan._surat.catch(function () { /* galat ditangani saat kirim */ });
+    });
     kegWrap.hidden = pesan.fasilitas !== 'Aula';
     renderKal();
     loadSesi();
@@ -520,8 +586,9 @@
     if (!tsToken) errs.captcha = 'Selesaikan verifikasi keamanan.';
     var file = ui.berkas.files && ui.berkas.files[0];
     if (!file) errs.surat = 'Unggah surat permohonan.';
-    else if (file.size > MAKS_SURAT) errs.surat = 'Ukuran berkas maksimal 2 MB.';
     else if (JENIS_SURAT.indexOf(file.type) < 0) errs.surat = 'Jenis berkas harus PDF, JPG, atau PNG.';
+    else if (file.type === 'application/pdf' && file.size > MAKS_SURAT) errs.surat = 'Ukuran PDF maksimal 2 MB.';
+    else if (file.size > 25 * 1024 * 1024) errs.surat = 'Ukuran berkas terlalu besar.';
     if (Object.keys(errs).length) {
       tampilErr(errs);
       toast('Periksa kembali isian yang berwarna merah.', 'error');
@@ -529,14 +596,23 @@
     }
 
     ui.tombol.disabled = true;
-    ui.tombol.textContent = 'Mengirim…';
+    ui.tombol.textContent = 'Menyiapkan berkas…';
     try {
-      f.surat_base64 = await bacaBase64(file);
-      f.surat_mime = file.type;
-      f.surat_nama = file.name;
+      var surat = await (pesan._surat || siapkanBerkas(file));
+      if (surat.b64.length * 0.75 > MAKS_SURAT) {
+        tampilErr({ surat: 'Ukuran berkas maksimal 2 MB. Coba foto dengan resolusi lebih kecil.' });
+        toast('Berkas terlalu besar.', 'error');
+        return;
+      }
+      ui.tombol.textContent = 'Mengirim…';
+      f.surat_base64 = surat.b64;
+      f.surat_mime = surat.mime;
+      f.surat_nama = surat.nama;
       f.turnstile_token = tsToken;
       var r = await post('pesan', f);
       if (r.ok) {
+        kalCache = {};      // kalender berubah, muat ulang saat dibuka lagi
+        hariIniData = null;
         tampilKode(r.data);
         ui.form.hidden = true;
       } else {
@@ -630,7 +706,7 @@
     var grup = {}, urut = [];
     (landing.tarif || []).forEach(function (t) {
       var k = t.fasilitas + '|' + t.kegiatan;
-      if (!grup[k]) { grup[k] = { judul: t.fasilitas === 'Halaman' ? 'Halaman' : 'Aula · ' + t.kegiatan, baris: [] }; urut.push(k); }
+      if (!grup[k]) { grup[k] = { judul: t.fasilitas === 'Halaman' ? 'Halaman' : t.kegiatan, baris: [] }; urut.push(k); }
       grup[k].baris.push(t);
     });
     var kartu = urut.filter(function (k) { return !q || grup[k].judul.toLowerCase().indexOf(q) > -1; })
@@ -640,11 +716,11 @@
           el('table', { class: 'tabel' },
             el('thead', {}, el('tr', {}, el('th', {}, 'Sesi'), el('th', {}, 'Satuan'), el('th', {}, 'Harga'))),
             el('tbody', {}, grup[k].baris.map(function (t) {
-              return el('tr', {}, el('td', {}, t.sesi + ' (' + t.jam_mulai + '–' + t.jam_selesai + ')'), el('td', {}, t.satuan), el('td', {}, rupiah(t.harga)));
+              return el('tr', {}, el('td', {}, labelSesi(t)), el('td', {}, t.satuan), el('td', {}, rupiah(t.harga)));
             }))));
       });
     view.replaceChildren(
-      el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif resmi Gedung Perpustakaan. Pembayaran di tempat setelah disetujui.')),
+      el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.')),
       ...(kartu.length ? kartu : [el('p', { class: 'muted' }, q ? 'Tidak ada tarif yang cocok dengan pencarian.' : 'Tarif belum tersedia.')]));
   }
 
