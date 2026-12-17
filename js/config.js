@@ -1,7 +1,7 @@
 // Pengaturan tampilan. Ubah bagian ini sesuai kebutuhan instansi.
 window.APP_CONFIG = {
   // Alamat Web App Google Apps Script (berakhiran /exec) setelah deploy
-  GAS_URL: 'ISI_URL_WEB_APP_ANDA/exec',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbx5py4sy6_FDCzr1TEpuQYzRUMDjSBiSxtpN6UX_EA4Co46hszWg0-sSw6fF4kX3g0u/exec',
 
   // Nama instansi yang tampil di bagian atas halaman
   NAMA_INSTANSI: 'Dinas Perpustakaan dan Kearsipan Kabupaten Hulu Sungai Selatan',
@@ -11,8 +11,8 @@ window.APP_CONFIG = {
   LOGO_URL: '',
 
   // Huruf inisial yang tampil bila LOGO_URL kosong
-  INISIAL: 'SA',
+  INISIAL: 'D',
 
   // Site key Cloudflare Turnstile (wajib untuk form pesanan)
-  TURNSTILE_SITE_KEY: ''
+  TURNSTILE_SITE_KEY: '0x4AAAAAAGyCr1rr8muaAB2y'
 };
