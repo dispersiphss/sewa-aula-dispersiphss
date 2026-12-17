@@ -511,7 +511,7 @@ body.modal-buka { overflow: hidden; }
 .aksi-tombol { display: flex; flex-wrap: wrap; gap: 10px; }
 .aksi textarea, .form-modal textarea, .panel-white textarea { width: 100%; border: var(--line); border-radius: 10px; padding: 10px 14px; background: #fff; color: var(--ink); resize: vertical; font: inherit; }
 
-.login { max-width: 460px; }
+.login { max-width: 460px; margin: 40px auto 0; }
 .g-btn { margin: 14px 0; min-height: 44px; }
 .darurat { margin-top: 18px; border-top: 1px dashed var(--divider); padding-top: 14px; }
 .darurat summary { cursor: pointer; font-weight: 600; }

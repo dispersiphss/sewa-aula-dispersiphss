@@ -171,7 +171,6 @@
     });
 
     SA.view.replaceChildren(
-      el('div', { class: 'page-head' }, el('h1', {}, 'Login Admin')),
       el('section', { class: 'panel-white login' },
         el('h2', {}, 'Masuk dengan Google'),
         el('p', { class: 'muted kecil' }, 'Gunakan akun Google yang sudah didaftarkan sebagai admin.'),
@@ -247,7 +246,7 @@
     var daftarMenunggu = d.menunggu.length
       ? el('ul', { class: 'daftar-menunggu' }, d.menunggu.map(function (x) {
           return el('li', {},
-            el('div', {}, el('strong', {}, x.nama), el('span', { class: 'muted kecil' }, ' · ' + x.instansi),
+            el('div', {}, el('strong', {}, x.nama), el('span', { class: 'muted kecil' }, x.instansi ? ' · ' + x.instansi : ''),
               el('br'), el('span', { class: 'kecil' }, tglIndo(x.tanggal) + ' · ' + x.fasilitas + ' · ' + x.sesi)),
             el('a', { class: 'btn btn-primary', href: '#/admin?t=pesanan&kode=' + encodeURIComponent(x.kode) }, 'Buka'));
         }))
@@ -328,7 +327,7 @@
     [].concat(
       baris('Kode', d.kode), baris('Status', pill(d.status)), baris('Tanggal', tglIndo(d.tanggal)),
       baris('Fasilitas', d.fasilitas + ' · ' + d.kegiatan), baris('Sesi', d.sesi + ' (' + d.jam + ')'),
-      baris('Harga', rupiah(d.harga)), baris('Pemesan', d.nama), baris('Instansi', d.instansi),
+      baris('Harga', rupiah(d.harga)), baris('Pemesan', d.nama), baris('Instansi', d.instansi || '-'),
       baris('No HP / WA', d.no_wa), baris('Dibuat', d.dibuat),
       d.status !== 'Menunggu' ? baris('Diputuskan', (d.oleh || '-') + ' · ' + (d.waktu_keputusan || '-')) : [],
       d.status === 'Ditolak' ? baris('Alasan', d.alasan || '-') : []

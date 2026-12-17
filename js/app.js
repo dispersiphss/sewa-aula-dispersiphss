@@ -293,7 +293,8 @@
     if (!landing) return;
     var c = window.APP_CONFIG || {};
     var nama = landing.nama_instansi || c.NAMA_INSTANSI;
-    if (nama) document.getElementById('brand-nama').textContent = nama;
+    var bn = document.getElementById('brand-nama');
+    if (nama && bn) bn.textContent = nama;
     if (landing.nama_web) document.title = landing.nama_web;
     var box = document.getElementById('logo');
     var logo = landing.logo || c.LOGO_URL;
@@ -346,6 +347,7 @@
   // "08.00-13.00" tampil "08.00 – 13.00"; "Per hari" / "Sehari penuh" diberi keterangan jam
   function labelSesi(t) {
     if (/\d/.test(t.sesi)) return t.sesi.replace('-', ' – ');
+    if (String(t.sesi).trim().toLowerCase() === 'per hari') return t.jam_mulai.replace(':', '.') + '-' + t.jam_selesai.replace(':', '.');
     return t.sesi + ' (' + t.jam_mulai.replace(':', '.') + ' – ' + t.jam_selesai.replace(':', '.') + ')';
   }
 
@@ -411,7 +413,7 @@
     view.replaceChildren(
       el('div', { class: 'page-head' },
         el('div', {},
-          el('h1', {}, 'Sewa Aula'),
+          el('h1', {}, 'Sewa Aula Dispersip HSS'),
           el('p', { class: 'muted' }, 'Satu aula untuk berbagai kegiatan. Pilih jam yang masih kosong, lalu kirim pesanan.')),
         el('a', { class: 'btn btn-primary', href: '#/pesan' }, 'Pesan Sekarang')),
 
@@ -615,7 +617,7 @@
       el('div', { class: 'field' }, el('span', { class: 'lbl' }, 'Sesi (jam)'), sesiBox, el('p', { class: 'err', id: 'err-tarif_id' })),
       el('div', { class: 'grid-form' },
         el('div', { class: 'field' }, el('label', { for: 'nama' }, 'Nama'), nama, el('p', { class: 'err', id: 'err-nama' })),
-        el('div', { class: 'field' }, el('label', { for: 'instansi' }, 'Instansi'), instansi, el('p', { class: 'err', id: 'err-instansi' })),
+        el('div', { class: 'field' }, el('label', { for: 'instansi' }, 'Instansi (opsional)'), instansi, el('p', { class: 'err', id: 'err-instansi' })),
         el('div', { class: 'field penuh' }, el('label', { for: 'wa' }, 'No HP / WA'), wa, el('p', { class: 'err', id: 'err-no_wa' }))),
       el('div', { class: 'field' },
         el('label', { for: 'surat' }, 'Surat Permohonan (PDF, JPG, atau PNG, maks. 2 MB)'),
@@ -789,7 +791,6 @@
     };
     var errs = {};
     if (f.nama.length < 3) errs.nama = 'Nama minimal 3 karakter.';
-    if (f.instansi.length < 3) errs.instansi = 'Instansi minimal 3 karakter.';
     if (!/^08\d{8,11}$/.test(f.no_wa)) errs.no_wa = 'Nomor WA hanya angka, diawali 08 (10–13 digit).';
     if (!f.tanggal) errs.tanggal = 'Pilih tanggal di kalender.';
     if (!f.tarif_id) errs.tarif_id = 'Pilih sesi yang tersedia.';
@@ -930,7 +931,7 @@
             }))));
       });
     view.replaceChildren(
-      el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.')),
+      el('div', { class: 'page-head' }, el('div', {}, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.'))),
       ...(kartu.length ? kartu : [el('p', { class: 'muted' }, q ? 'Tidak ada tarif yang cocok dengan pencarian.' : 'Tarif belum tersedia.')]));
   }
 
@@ -956,7 +957,7 @@
   // ---------- Inisialisasi ----------
   // Identitas instansi dari js/config.js
   var cfg = window.APP_CONFIG || {};
-  if (cfg.NAMA_INSTANSI) document.getElementById('brand-nama').textContent = cfg.NAMA_INSTANSI;
+  if (cfg.NAMA_INSTANSI && document.getElementById('brand-nama')) document.getElementById('brand-nama').textContent = cfg.NAMA_INSTANSI;
   var logoBox = document.getElementById('logo');
   if (cfg.LOGO_URL) {
     logoBox.replaceChildren(el('img', { class: 'logo-img', src: cfg.LOGO_URL, alt: 'Logo instansi' }));
