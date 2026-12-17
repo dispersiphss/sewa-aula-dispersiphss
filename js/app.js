@@ -8,7 +8,16 @@
   var toastEl = document.getElementById('toast');
 
   var FASILITAS = ['Aula', 'Halaman'];
-  var KEGIATAN_AULA = ['Rapat/Seminar', 'Keagamaan dan Sosial', 'Komersial', 'Perkawinan'];
+  var KEGIATAN_AULA = ['Rapat/Seminar', 'Keagamaan dan Sosial', 'Komersial', 'Perkawinan'];   // cadangan bila tarif belum termuat
+
+  // Jenis kegiatan Aula diambil dari tarif aktif, jadi paket baru dari Admin langsung muncul di form
+  function daftarKegiatanAula() {
+    var urut = [];
+    ((landing && landing.tarif) || []).forEach(function (t) {
+      if (t.fasilitas === 'Aula' && urut.indexOf(t.kegiatan) < 0) urut.push(t.kegiatan);
+    });
+    return urut.length ? urut : KEGIATAN_AULA;
+  }
   var WARNA = ['yellow', 'lilac', 'blue'];
   var HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   var MAKS_SURAT = 2 * 1024 * 1024;
@@ -217,7 +226,7 @@
   }
 
   // ---------- Jaringan ----------
-  async function api(metode, action, data, params) {
+  async function api(metode, action, data, params, token) {
     if (!GAS_URL || GAS_URL.indexOf('ISI_') === 0) {
       return { ok: false, error: { message: 'Alamat backend belum diisi di js/config.js.' } };
     }
@@ -232,7 +241,7 @@
         res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: action, data: data || {} }),
+          body: JSON.stringify({ action: action, data: data || {}, token: token || undefined }),
           signal: ctrl.signal
         });
       }
@@ -245,6 +254,7 @@
   }
   function get(action, params) { return api('GET', action, null, params); }
   function post(action, data) { return api('POST', action, data); }
+  function postAuth(action, data, token) { return api('POST', action, data, null, token); }
 
   var hariIniData = null;
   var hariIniWaktu = 0;
@@ -277,6 +287,27 @@
     return null;
   }
 
+  // Identitas, logo, dan warna yang diatur Super Admin. Nilai di config.js hanya cadangan.
+  var PETA_TEMA = { primary: '--primary', accent: '--accent', charcoal: '--charcoal', ivory: '--ivory', kuning: '--card-yellow', ungu: '--card-lilac', biru: '--card-blue' };
+  function terapkanTampilan() {
+    if (!landing) return;
+    var c = window.APP_CONFIG || {};
+    var nama = landing.nama_instansi || c.NAMA_INSTANSI;
+    if (nama) document.getElementById('brand-nama').textContent = nama;
+    if (landing.nama_web) document.title = landing.nama_web;
+    var box = document.getElementById('logo');
+    var logo = landing.logo || c.LOGO_URL;
+    if (logo) box.replaceChildren(el('img', { class: 'logo-img', src: logo, alt: 'Logo instansi' }));
+    else box.textContent = c.INISIAL || 'SA';
+    var t = landing.tema || {};
+    Object.keys(PETA_TEMA).forEach(function (k) {
+      if (/^#[0-9a-f]{6}$/i.test(t[k] || '')) document.documentElement.style.setProperty(PETA_TEMA[k], t[k]);
+      else document.documentElement.style.removeProperty(PETA_TEMA[k]);
+    });
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m && /^#[0-9a-f]{6}$/i.test(t.charcoal || '')) m.setAttribute('content', t.charcoal);
+  }
+
   // ---------- Router ----------
   function rute() {
     var h = (location.hash || '#/beranda').replace(/^#\/?/, '');
@@ -301,20 +332,21 @@
         el('button', { class: 'btn', type: 'button', onclick: function () { render(); } }, 'Coba lagi')));
       return;
     }
+    terapkanTampilan();
     if (r.nama === 'pesan') return renderPesan(r.p);
     if (r.nama === 'status') return renderStatus();
     if (r.nama === 'tarif') return renderTarif(r.p);
-    if (r.nama === 'admin') return renderAdmin();
+    if (r.nama === 'admin') return renderAdmin(r.p);
     return renderBeranda();
   }
 
   // ---------- Beranda ----------
   var LABEL_STATUS = { tersedia: 'Tersedia', terisi: 'Terisi', lewat: 'Sudah lewat' };
 
-  // "08.00-13.00" tampil "08.00 – 13.00"; "Per hari" / "Sehari penuh" tampil jamnya saja
+  // "08.00-13.00" tampil "08.00 – 13.00"; "Per hari" / "Sehari penuh" diberi keterangan jam
   function labelSesi(t) {
     if (/\d/.test(t.sesi)) return t.sesi.replace('-', ' – ');
-    return t.jam_mulai.replace(':', '.') + ' – ' + t.jam_selesai.replace(':', '.');
+    return t.sesi + ' (' + t.jam_mulai.replace(':', '.') + ' – ' + t.jam_selesai.replace(':', '.') + ')';
   }
 
   function rentangHarga(baris) {
@@ -379,7 +411,7 @@
     view.replaceChildren(
       el('div', { class: 'page-head' },
         el('div', {},
-          el('h1', {}, 'Sewa Aula Dispersip HSS'),
+          el('h1', {}, 'Sewa Aula'),
           el('p', { class: 'muted' }, 'Satu aula untuk berbagai kegiatan. Pilih jam yang masih kosong, lalu kirim pesanan.')),
         el('a', { class: 'btn btn-primary', href: '#/pesan' }, 'Pesan Sekarang')),
 
@@ -487,9 +519,9 @@
   var tsToken = '';
 
   function pasangTurnstile(wadah) {
-    var key = (window.APP_CONFIG || {}).TURNSTILE_SITE_KEY;
+    var key = (landing && landing.turnstile_site_key) || (window.APP_CONFIG || {}).TURNSTILE_SITE_KEY;
     if (!key) {
-      wadah.replaceChildren(el('p', { class: 'err' }, 'Verifikasi keamanan belum diatur (TURNSTILE_SITE_KEY di js/config.js).'));
+      wadah.replaceChildren(el('p', { class: 'err' }, 'Verifikasi keamanan belum diatur. Super Admin mengisi Site key di menu Pengaturan.'));
       return;
     }
     var coba = 0;
@@ -516,7 +548,7 @@
   // ---------- Kalender & pemesanan ----------
   function renderPesan(p) {
     if (p.f && FASILITAS.indexOf(p.f) > -1) pesan.fasilitas = p.f;
-    if (p.k && KEGIATAN_AULA.indexOf(p.k) > -1) pesan.kegiatan = p.k;
+    if (p.k && daftarKegiatanAula().indexOf(p.k) > -1) pesan.kegiatan = p.k;
     if (p.t && /^\d{4}-\d{2}-\d{2}$/.test(p.t)) {
       pesan.tanggal = p.t;
       pesan.bulan = new Date(Number(p.t.slice(0, 4)), Number(p.t.slice(5, 7)) - 1, 1);
@@ -531,7 +563,7 @@
       el('label', { for: 'keg' }, 'Jenis Kegiatan'),
       el('select', { id: 'keg', name: 'kegiatan' },
         [el('option', { value: '' }, 'Pilih jenis kegiatan')]
-          .concat(KEGIATAN_AULA.map(function (k) { return el('option', { value: k }, k); }))));
+          .concat(daftarKegiatanAula().map(function (k) { return el('option', { value: k }, k); }))));
     var selKeg = kegWrap.querySelector('select');
     selKeg.value = pesan.kegiatan;
 
@@ -898,21 +930,33 @@
             }))));
       });
     view.replaceChildren(
-      el('div', { class: 'page-head' }, el('div', {}, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.'))),
+      el('div', { class: 'page-head' }, el('h1', {}, 'Tarif Sewa'), el('p', { class: 'muted' }, 'Tarif aula menurut jenis kegiatan, dan tarif halaman. Pembayaran di tempat setelah disetujui.')),
       ...(kartu.length ? kartu : [el('p', { class: 'muted' }, q ? 'Tidak ada tarif yang cocok dengan pencarian.' : 'Tarif belum tersedia.')]));
   }
 
-  // ---------- Admin (belum aktif, Tahap 6) ----------
-  function renderAdmin() {
-    view.replaceChildren(el('section', { class: 'panel-white' },
-      el('h2', {}, 'Login Admin'),
-      el('p', { class: 'muted' }, 'Halaman admin (login Google dan dashboard pesanan) dibangun pada tahap berikutnya.')));
+  // ---------- Admin & Super Admin (modul js/admin.js dimuat saat dibutuhkan) ----------
+  window.SA = {
+    el: el, svg: svg, get: get, post: post, postAuth: postAuth, rupiah: rupiah, tglIndo: tglIndo, toast: toast, view: view,
+    landing: function () { return landing; },
+    segarkan: function () { try { kosongkanKal(); } catch (e) { /* abaikan */ } hariIniData = null; },
+    muatUlang: async function () { landing = null; var ok = await muatLanding(true); if (ok === true) terapkanTampilan(); return ok; }
+  };
+
+  function renderAdmin(p) {
+    view.replaceChildren(el('p', { class: 'muted' }, 'Memuat…'));
+    var tampil = function () { window.SAAdmin.render(p || {}); };
+    if (window.SAAdmin) { tampil(); return; }
+    var s = document.createElement('script');
+    s.src = 'js/admin.js';
+    s.onload = tampil;
+    s.onerror = function () { view.replaceChildren(el('section', { class: 'panel-white' }, el('p', { class: 'err' }, 'Modul admin gagal dimuat. Muat ulang halaman.'))); };
+    document.head.appendChild(s);
   }
 
   // ---------- Inisialisasi ----------
   // Identitas instansi dari js/config.js
   var cfg = window.APP_CONFIG || {};
-  
+  if (cfg.NAMA_INSTANSI) document.getElementById('brand-nama').textContent = cfg.NAMA_INSTANSI;
   var logoBox = document.getElementById('logo');
   if (cfg.LOGO_URL) {
     logoBox.replaceChildren(el('img', { class: 'logo-img', src: cfg.LOGO_URL, alt: 'Logo instansi' }));
@@ -922,4 +966,7 @@
   document.querySelectorAll('[data-ico]').forEach(function (n) { n.innerHTML = svg(n.getAttribute('data-ico')); });
   window.addEventListener('hashchange', render);
   render();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* PWA opsional */ });
+  }
 })();
