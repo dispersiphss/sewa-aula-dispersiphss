@@ -300,6 +300,18 @@
     var logo = landing.logo || c.LOGO_URL;
     if (logo) box.replaceChildren(el('img', { class: 'logo-img', src: logo, alt: 'Logo instansi' }));
     else box.textContent = c.INISIAL || 'SA';
+    // Ikon tab browser (favicon): dari Super Admin bila ada, jika tidak kembali ke ikon bawaan
+    var tautIkon = document.querySelector('link[rel="icon"]');
+    if (tautIkon) {
+      if (!tautIkon.getAttribute('data-asli')) tautIkon.setAttribute('data-asli', tautIkon.getAttribute('href'));
+      if (landing.ikon_situs) {
+        tautIkon.removeAttribute('type');
+        tautIkon.removeAttribute('sizes');
+        tautIkon.setAttribute('href', landing.ikon_situs);
+      } else {
+        tautIkon.setAttribute('href', tautIkon.getAttribute('data-asli'));
+      }
+    }
     var t = landing.tema || {};
     Object.keys(PETA_TEMA).forEach(function (k) {
       if (/^#[0-9a-f]{6}$/i.test(t[k] || '')) document.documentElement.style.setProperty(PETA_TEMA[k], t[k]);

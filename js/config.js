@@ -1,7 +1,7 @@
 // Pengaturan tampilan. Ubah bagian ini sesuai kebutuhan instansi.
 window.APP_CONFIG = {
   // Alamat Web App Google Apps Script (berakhiran /exec) setelah deploy
-  GAS_URL: 'https://script.google.com/macros/s/AKfycbzmxOwvG1GEhhoOeDl_XyTM4bzq9keHMsNpRk48SOrwdhr2DDS0SwBhw15MSX-X6oBP/exec',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbxwhn7YuIW3QxOuiAOcq1VfQSPjh3RE8_q_1jzTJ_o-CO12tiAS4EhxSYAMop_DarDX/exec',
 
   // Nama instansi yang tampil di bagian atas halaman
   NAMA_INSTANSI: 'Dinas Perpustakaan dan Kearsipan Kabupaten Hulu Sungai Selatan',

@@ -544,3 +544,9 @@ body.modal-buka { overflow: hidden; }
   body.cetak .tbl-wrap { overflow: visible; }
   body.cetak .tbl { min-width: 0; }
 }
+
+/* Menu admin dan filter status berbentuk dropdown */
+.bar-menu { margin-bottom: 4px; }
+.dropdown { min-height: 44px; border: var(--line); border-radius: 999px; padding: 8px 18px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.bar-menu .dropdown { min-width: 240px; }
+@media (max-width: 767px) { .bar-menu .dropdown { width: 100%; } }

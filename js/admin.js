@@ -152,11 +152,11 @@
       ? gbox
       : el('p', { class: 'catatan' }, 'Login Google belum diatur. Super Admin dapat masuk lewat akses darurat, lalu mengisi Client ID di menu Pengaturan.');
 
-    var user = el('input', { id: 'dr-user', type: 'text', autocomplete: 'username', maxlength: '40', placeholder: 'Nama pengguna' });
-    var pass = el('input', { id: 'dr-pass', type: 'password', autocomplete: 'current-password', maxlength: '100', placeholder: 'Kata sandi' });
+    var user = el('input', { id: 'dr-user', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', maxlength: '40', placeholder: 'Nama pengguna' });
+    var pass = el('input', { id: 'dr-pass', type: 'password', autocomplete: 'new-password', 'data-lpignore': 'true', 'data-1p-ignore': 'true', maxlength: '100', placeholder: 'Kata sandi' });
     var err = el('p', { class: 'err', id: 'e-dr-umum' });
     var tombol = el('button', { class: 'btn btn-dark', type: 'submit' }, 'Masuk darurat');
-    var formDarurat = el('form', { class: 'form-darurat', novalidate: true },
+    var formDarurat = el('form', { class: 'form-darurat', novalidate: true, autocomplete: 'off' },
       el('div', { class: 'field' }, el('label', { for: 'dr-user' }, 'Nama pengguna'), user),
       el('div', { class: 'field' }, el('label', { for: 'dr-pass' }, 'Kata sandi'), pass),
       err, tombol);
@@ -215,9 +215,11 @@
     if (!semua.some(function (x) { return x[0] === tab; })) tab = 'ringkasan';
 
     var isi = el('div', { class: 'admin-isi' });
-    var tabs = el('nav', { class: 'tabs no-print', 'aria-label': 'Menu admin' }, semua.map(function (x) {
-      return el('a', { class: 'tab', href: '#/admin?t=' + x[0], 'aria-pressed': String(x[0] === tab) }, x[1]);
-    }));
+    var pilihMenu = el('select', { class: 'dropdown', id: 'menu-admin', 'aria-label': 'Menu admin' },
+      semua.map(function (x) { return el('option', { value: x[0] }, x[1]); }));
+    pilihMenu.value = tab;
+    pilihMenu.addEventListener('change', function () { location.hash = '#/admin?t=' + pilihMenu.value; });
+    var tabs = el('div', { class: 'bar-menu no-print' }, pilihMenu);
     SA.view.replaceChildren(
       el('div', { class: 'page-head no-print' },
         el('div', {}, el('h1', {}, 'Admin'),
@@ -276,16 +278,12 @@
     var f = { status: ['Menunggu', 'Disetujui', 'Ditolak'].indexOf(p.status) > -1 ? p.status : '', q: '' };
     var daftar = el('div', { class: 'tbl-wrap' });
     var cari = el('input', { type: 'search', maxlength: '40', placeholder: 'Cari kode, nama, instansi, tanggal', 'aria-label': 'Cari pesanan' });
-    var tabsStatus = el('div', { class: 'tabs', role: 'group', 'aria-label': 'Filter status' });
+    var pilihStatus = el('select', { class: 'dropdown', id: 'filter-status', 'aria-label': 'Filter status' },
+      ['', 'Menunggu', 'Disetujui', 'Ditolak'].map(function (s) { return el('option', { value: s }, s || 'Semua'); }));
+    pilihStatus.value = f.status;
+    pilihStatus.addEventListener('change', function () { f.status = pilihStatus.value; muat(); });
     var timer;
     cari.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { f.q = cari.value.trim(); muat(); }, 350); });
-
-    function gambarTab() {
-      tabsStatus.replaceChildren.apply(tabsStatus, ['', 'Menunggu', 'Disetujui', 'Ditolak'].map(function (s) {
-        return el('button', { class: 'tab', type: 'button', 'aria-pressed': String(f.status === s),
-          onclick: function () { f.status = s; gambarTab(); muat(); } }, s || 'Semua');
-      }));
-    }
 
     async function muat() {
       daftar.replaceChildren(el('p', { class: 'muted' }, 'Memuat…'));
@@ -303,7 +301,7 @@
           el('td', {}, pill(x.status), el('br'), el('span', { class: 'muted kecil' }, waLabel(x.status === 'Menunggu' ? x.wa_konfirmasi : x.wa_keputusan))),
           el('td', {}, el('button', { class: 'btn', type: 'button', onclick: function () { bukaDetail(x.kode, muat); } }, 'Buka')));
       });
-      var catatan = r.data.total > r.data.rows.length ? el('p', { class: 'muted kecil' }, 'Menampilkan ' + r.data.rows.length + ' dari ' + r.data.total + ' pesanan. Persempit dengan pencarian.') : null;
+      var catatan = r.data.total > r.data.rows.length ? el('p', { class: 'muted kecil' }, 'Menampilkan ' + r.data.rows.length + ' dari ' + r.data.total + ' pesanan. Persempit dengan pencarian.') : '';
       daftar.replaceChildren(
         el('table', { class: 'tbl' },
           el('thead', {}, el('tr', {}, ['Kode', 'Tanggal', 'Fasilitas', 'Sesi', 'Pemesan', 'Harga', 'Status', ''].map(function (h) { return el('th', {}, h); }))),
@@ -311,8 +309,7 @@
         catatan);
     }
 
-    gambarTab();
-    box.replaceChildren(el('div', { class: 'bar-alat' }, tabsStatus, cari), daftar);
+    box.replaceChildren(el('div', { class: 'bar-alat' }, pilihStatus, cari), daftar);
     await muat();
     if (p.kode) bukaDetail(p.kode, muat);
   }
@@ -496,8 +493,8 @@
 
     function unduhExcel() {
       muatSkrip('js/xlsx.js').then(function () {
-        var rows = [['Kode', 'Dibuat', 'Tanggal acara', 'Fasilitas', 'Kegiatan', 'Sesi', 'Harga', 'Nama', 'Instansi', 'No HP', 'Status', 'Alasan']];
-        data.rows.forEach(function (x) { rows.push([x.kode, x.dibuat, x.tanggal, x.fasilitas, x.kegiatan, x.sesi, x.harga, x.nama, x.instansi, x.no_wa, x.status, x.alasan || '']); });
+        var rows = [['Tanggal acara', 'Nama', 'Instansi', 'No HP', 'Fasilitas', 'Kegiatan', 'Sesi', 'Harga']];
+        data.rows.forEach(function (x) { rows.push([x.tanggal, x.nama, x.instansi || '', x.no_wa, x.fasilitas, x.kegiatan, x.sesi, x.harga]); });
         var blob = window.SAXlsx.buat(rows, 'Laporan');
         var a = el('a', { href: URL.createObjectURL(blob), download: 'laporan-sewa-aula-' + data.dari + '-sd-' + data.sampai + '.xlsx' });
         document.body.appendChild(a); a.click(); a.remove();
@@ -534,7 +531,7 @@
         el('div', { class: 'tbl-wrap', style: 'margin-top:20px' }, el('table', { class: 'tbl' },
           el('thead', {}, el('tr', {}, ['Kode', 'Tanggal', 'Fasilitas', 'Sesi', 'Pemesan', 'Harga', 'Status'].map(function (h) { return el('th', {}, h); }))),
           el('tbody', {}, baris))),
-        data.rows.length > 100 ? el('p', { class: 'muted kecil' }, 'Tabel menampilkan 100 baris pertama. Berkas Excel memuat semua ' + data.rows.length + ' baris.') : null);
+        data.rows.length > 100 ? el('p', { class: 'muted kecil' }, 'Tabel menampilkan 100 baris pertama. Berkas Excel memuat semua ' + data.rows.length + ' baris.') : '');
     }
     tampil.addEventListener('click', muat);
     box.replaceChildren(
@@ -594,12 +591,13 @@
   // ============================================================
   // SUPER ADMIN: TAMPILAN (warna + logo)
   // ============================================================
-  function siapkanLogo(file) {
+  function siapkanLogo(file) { return siapkanGambar(file, [192, 160, 128, 96, 64], 44000, 'Logo'); }
+
+  function siapkanGambar(file, ukuran, batas, nama) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         URL.revokeObjectURL(url);
-        var batas = 44000, ukuran = [192, 160, 128, 96, 64];
         for (var i = 0; i < ukuran.length; i++) {
           var s = Math.min(1, ukuran[i] / Math.max(img.width, img.height));
           var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
@@ -615,7 +613,7 @@
             if (uri.length <= batas) { resolve(uri); return; }
           }
         }
-        reject(new Error('Logo terlalu rumit untuk diperkecil. Gunakan gambar yang lebih sederhana.'));
+        reject(new Error(nama + ' terlalu rumit untuk diperkecil. Gunakan gambar yang lebih sederhana.'));
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca.')); };
       img.src = url;
@@ -679,10 +677,45 @@
       toast('Logo dihapus.', 'ok'); SA.segarkan(); await SA.muatUlang(); gambarPratinjau('');
     });
 
+    // Ikon situs (tab browser)
+    var pratinjauIkon = el('div', { class: 'logo-pratinjau' });
+    var fileIkon = el('input', { type: 'file', id: 'ik-file', accept: 'image/png,image/jpeg,image/webp', 'aria-label': 'Pilih berkas ikon situs' });
+    var simpanI = el('button', { class: 'btn btn-primary', type: 'button', disabled: true }, 'Simpan ikon');
+    var hapusI = el('button', { class: 'btn', type: 'button' }, 'Hapus ikon');
+    var uriIkon = '';
+    function gambarIkon(uri) {
+      pratinjauIkon.replaceChildren(uri ? el('img', { src: uri, alt: 'Pratinjau ikon situs' }) : el('span', { class: 'muted kecil' }, 'Belum ada ikon. Ikon bawaan dipakai.'));
+    }
+    gambarIkon(r.data.pengaturan.ikon_situs);
+    fileIkon.addEventListener('change', async function () {
+      uriIkon = ''; simpanI.disabled = true;
+      var f = fileIkon.files && fileIkon.files[0];
+      if (!f) return;
+      if (['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) < 0) { toast('Ikon harus PNG, JPG, atau WebP.', 'error'); return; }
+      if (f.size > 10 * 1024 * 1024) { toast('Ukuran berkas terlalu besar.', 'error'); return; }
+      try { uriIkon = await siapkanGambar(f, [96, 64, 48, 32], 11500, 'Ikon'); gambarIkon(uriIkon); simpanI.disabled = false; }
+      catch (e) { toast(e.message, 'error'); }
+    });
+    simpanI.addEventListener('click', async function () {
+      if (!uriIkon) return;
+      simpanI.disabled = true;
+      var x = await call('sIkonSimpan', { data_uri: uriIkon });
+      if (!x.ok) { simpanI.disabled = false; toast(x.error.message, 'error'); return; }
+      toast('Ikon situs disimpan.', 'ok'); SA.segarkan(); SA.muatUlang();
+    });
+    dua(hapusI, 'Yakin hapus?', async function () {
+      var x = await call('sIkonSimpan', { hapus: true });
+      if (!x.ok) { toast(x.error.message, 'error'); return; }
+      toast('Ikon situs dihapus.', 'ok'); SA.segarkan(); await SA.muatUlang(); gambarIkon('');
+    });
+
     box.replaceChildren(
       el('section', { class: 'panel-white' }, el('h2', {}, 'Logo'),
-        el('p', { class: 'muted kecil' }, 'Gambar otomatis diperkecil agar ringan. Tampil di menu samping dan sebagai ikon aplikasi.'),
+        el('p', { class: 'muted kecil' }, 'Gambar otomatis diperkecil agar ringan. Tampil di menu samping.'),
         pratinjau, el('div', { class: 'field' }, file), el('div', { class: 'aksi-tombol' }, simpanL, hapusL)),
+      el('section', { class: 'panel-white', style: 'margin-top:20px' }, el('h2', {}, 'Ikon situs'),
+        el('p', { class: 'muted kecil' }, 'Gambar kecil di tab browser. Otomatis diperkecil. Ikon aplikasi yang sudah dipasang di layar utama memakai berkas di repository dan tidak ikut berubah.'),
+        pratinjauIkon, el('div', { class: 'field' }, fileIkon), el('div', { class: 'aksi-tombol' }, simpanI, hapusI)),
       el('section', { class: 'panel-white', style: 'margin-top:20px' }, el('h2', {}, 'Warna'),
         el('p', { class: 'muted kecil' }, 'Berlaku untuk seluruh situs, termasuk dasbor ini.'),
         grid, el('div', { class: 'aksi-tombol' }, simpanW, resetW)));
@@ -698,7 +731,7 @@
     var f = {
       nama_web: el('input', { id: 'pg-nama_web', type: 'text', maxlength: '40', value: p.nama_web }),
       nama_instansi: el('input', { id: 'pg-nama_instansi', type: 'text', maxlength: '120', value: p.nama_instansi }),
-      kontak_nama: el('input', { id: 'pg-kontak_nama', type: 'text', maxlength: '60', value: p.kontak_nama }),
+      kontak_nama: el('input', { id: 'pg-kontak_nama', type: 'text', maxlength: '60', value: p.kontak_nama, placeholder: 'Petugas Dispersip HSS' }),
       kontak_wa: el('input', { id: 'pg-kontak_wa', type: 'tel', maxlength: '16', value: p.kontak_wa, placeholder: '08xxxxxxxxxx' }),
       turnstile_site_key: el('input', { id: 'pg-turnstile_site_key', type: 'text', maxlength: '80', value: p.turnstile_site_key, autocomplete: 'off' }),
       google_client_id: el('input', { id: 'pg-google_client_id', type: 'text', maxlength: '120', value: p.google_client_id, autocomplete: 'off', placeholder: '1234-abc.apps.googleusercontent.com' }),
@@ -710,7 +743,7 @@
       el('h2', {}, 'Pengaturan situs'),
       el('div', { class: 'grid-form' },
         field('Nama singkat situs', f.nama_web, 'pg-nama_web'), field('Nama instansi', f.nama_instansi, 'pg-nama_instansi'),
-        field('Nama petugas (kontak)', f.kontak_nama, 'pg-kontak_nama'), field('Nomor WA petugas', f.kontak_wa, 'pg-kontak_wa'),
+        field('Tulisan di kartu "Hubungi Petugas" (nama petugas)', f.kontak_nama, 'pg-kontak_nama'), field('Nomor WA petugas', f.kontak_wa, 'pg-kontak_wa'),
         field('Turnstile Site key', f.turnstile_site_key, 'pg-turnstile_site_key'), field('Google Client ID (login admin)', f.google_client_id, 'pg-google_client_id'),
         field('Notifikasi WhatsApp', f.wa_aktif, 'pg-wa_aktif')),
       el('p', { class: 'muted kecil' }, 'Notifikasi WhatsApp baru berjalan bila token Fonnte juga sudah diisi di bawah.'),
