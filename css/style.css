@@ -550,3 +550,6 @@ body.modal-buka { overflow: hidden; }
 .dropdown { min-height: 44px; border: var(--line); border-radius: 999px; padding: 8px 18px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .bar-menu .dropdown { min-width: 240px; }
 @media (max-width: 767px) { .bar-menu .dropdown { width: 100%; } }
+
+/* Kolom sandi disamarkan lewat CSS (tanpa tawaran pengelola sandi browser) */
+.sandi-mask { -webkit-text-security: disc; }

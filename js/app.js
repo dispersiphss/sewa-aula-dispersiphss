@@ -410,7 +410,7 @@
 
     var nomor = landing.kontak_wa ? '62' + landing.kontak_wa.slice(1) : '';
     var kontak = el('aside', { class: 'dark' },
-      el('span', { class: 'label-kuning' }, 'Hubungi Petugas'),
+      el('span', { class: 'label-kuning' }, 'Hubungi Admin'),
       el('h2', {}, landing.kontak_nama || 'Petugas Dispersip HSS'),
       el('p', { class: 'kecil' }, nomor ? 'Tanyakan jadwal dan tata cara sewa langsung ke petugas.' : 'Nomor petugas belum diatur.'),
       nomor ? el('a', { class: 'btn btn-primary', href: 'https://wa.me/' + nomor, target: '_blank', rel: 'noopener' }, 'Hubungi via WhatsApp') : null);

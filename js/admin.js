@@ -153,7 +153,12 @@
       : el('p', { class: 'catatan' }, 'Login Google belum diatur. Super Admin dapat masuk lewat akses darurat, lalu mengisi Client ID di menu Pengaturan.');
 
     var user = el('input', { id: 'dr-user', type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true', maxlength: '40', placeholder: 'Nama pengguna' });
-    var pass = el('input', { id: 'dr-pass', type: 'password', autocomplete: 'new-password', 'data-lpignore': 'true', 'data-1p-ignore': 'true', maxlength: '100', placeholder: 'Kata sandi' });
+    // Kolom sandi dibuat sebagai teks yang disamarkan lewat CSS (bukan type=password), supaya Chrome tidak
+    // menawarkan "strong password" / pengelola sandi. Browser tanpa dukungan itu memakai type=password biasa.
+    var maskDidukung = !!(window.CSS && window.CSS.supports && window.CSS.supports('-webkit-text-security', 'disc'));
+    var pass = el('input', { id: 'dr-pass', type: maskDidukung ? 'text' : 'password', class: maskDidukung ? 'sandi-mask' : undefined,
+      autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'data-lpignore': 'true', 'data-1p-ignore': 'true',
+      maxlength: '100', placeholder: 'Kata sandi' });
     var err = el('p', { class: 'err', id: 'e-dr-umum' });
     var tombol = el('button', { class: 'btn btn-dark', type: 'submit' }, 'Masuk darurat');
     var formDarurat = el('form', { class: 'form-darurat', novalidate: true, autocomplete: 'off' },
@@ -162,6 +167,14 @@
       err, tombol);
     formDarurat.addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      // Validasi: kedua kolom wajib diisi
+      if (!user.value.trim() || !pass.value) {
+        err.textContent = !user.value.trim() && !pass.value ? 'Nama pengguna dan kata sandi wajib diisi.'
+          : (!user.value.trim() ? 'Nama pengguna wajib diisi.' : 'Kata sandi wajib diisi.');
+        setTimeout(function () { err.textContent = ''; }, 5000);
+        (!user.value.trim() ? user : pass).focus();
+        return;
+      }
       tombol.disabled = true; tombol.textContent = 'Memeriksa…';
       var r = await SA.post('adminLoginDarurat', { username: user.value, password: pass.value });
       tombol.disabled = false; tombol.textContent = 'Masuk darurat';
@@ -743,7 +756,7 @@
       el('h2', {}, 'Pengaturan situs'),
       el('div', { class: 'grid-form' },
         field('Nama singkat situs', f.nama_web, 'pg-nama_web'), field('Nama instansi', f.nama_instansi, 'pg-nama_instansi'),
-        field('Tulisan di kartu "Hubungi Petugas" (nama petugas)', f.kontak_nama, 'pg-kontak_nama'), field('Nomor WA petugas', f.kontak_wa, 'pg-kontak_wa'),
+        field('Tulisan di kartu "Hubungi Admin" (nama petugas)', f.kontak_nama, 'pg-kontak_nama'), field('Nomor WA petugas', f.kontak_wa, 'pg-kontak_wa'),
         field('Turnstile Site key', f.turnstile_site_key, 'pg-turnstile_site_key'), field('Google Client ID (login admin)', f.google_client_id, 'pg-google_client_id'),
         field('Notifikasi WhatsApp', f.wa_aktif, 'pg-wa_aktif')),
       el('p', { class: 'muted kecil' }, 'Notifikasi WhatsApp baru berjalan bila token Fonnte juga sudah diisi di bawah.'),
